@@ -60,3 +60,4 @@ Latența apăsare -> transmisie radio se măsoară pe placă, cu un pin de test 
 - [ ] Măsurători de latență
 - [ ] PCB în KiCad
 - [ ] Articol IEEE
+
