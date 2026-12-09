@@ -59,6 +59,54 @@ static void MX_GPIO_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 
+/* USER CODE BEGIN 0 */
+static GPIO_TypeDef *rowPort[2] = {R0_GPIO_Port, R1_GPIO_Port};
+static const uint16_t rowPin[2] = {R0_Pin, R1_Pin};
+static GPIO_TypeDef *colPort[2] = {C0_GPIO_Port, C1_GPIO_Port};
+static const uint16_t colPin[2] = {C0_Pin, C1_Pin};
+
+#define DEBOUNCE_SCANS 2
+
+static uint8_t stable[2][2];   /* starea confirmată: 1 = apăsat */
+static uint8_t counter[2][2];  /* câte scanări a durat o schimbare */
+
+static void on_press(int r, int c)
+{
+  printf("Buton r%d c%d\r\n", r, c);
+  if (r == 0 && c == 0) BSP_LED_Toggle(LED_BLUE);
+  if (r == 0 && c == 1) BSP_LED_Toggle(LED_GREEN);
+  if (r == 1 && c == 0) BSP_LED_Toggle(LED_RED);
+  if (r == 1 && c == 1) HAL_GPIO_TogglePin(LED_EXT_GPIO_Port, LED_EXT_Pin);
+}
+
+static void scan_matrix(void)
+{
+  for (int r = 0; r < 2; r++)
+  {
+    HAL_GPIO_WritePin(rowPort[r], rowPin[r], GPIO_PIN_RESET);
+    for (volatile int i = 0; i < 100; i++) {}
+    for (int c = 0; c < 2; c++)
+    {
+      uint8_t raw = (HAL_GPIO_ReadPin(colPort[c], colPin[c]) == GPIO_PIN_RESET);
+      if (raw != stable[r][c])
+      {
+        if (++counter[r][c] >= DEBOUNCE_SCANS)
+        {
+          stable[r][c] = raw;
+          counter[r][c] = 0;
+          if (raw) on_press(r, c);   /* doar la apăsare, nu la eliberare */
+        }
+      }
+      else
+      {
+        counter[r][c] = 0;
+      }
+    }
+    HAL_GPIO_WritePin(rowPort[r], rowPin[r], GPIO_PIN_SET);
+  }
+}
+
+
 /* USER CODE END 0 */
 
 /**
@@ -124,9 +172,9 @@ int main(void)
   printf("Welcome to STM32 world !\n\r");
 
   /* -- Sample board code to switch on leds ---- */
-  //BSP_LED_On(LED_BLUE);
-  //BSP_LED_On(LED_GREEN);
-  BSP_LED_On(LED_RED);
+  BSP_LED_Off(LED_BLUE);
+  BSP_LED_Off(LED_GREEN);
+  BSP_LED_Off(LED_RED);
 
   /* USER CODE END BSP */
 
@@ -148,10 +196,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    if(HAL_GPIO_ReadPin(GPIOC,GPIO_PIN_6)==GPIO_PIN_RESET)
-    	BSP_LED_On(LED_RED);
-    else
-    	BSP_LED_Off(LED_RED);
+	    scan_matrix();
+	    HAL_Delay(20);
   }
   /* USER CODE END 3 */
 }
@@ -239,14 +285,36 @@ static void MX_GPIO_Init(void)
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOC_CLK_ENABLE();
-  __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOA_CLK_ENABLE();
 
-  /*Configure GPIO pin : PC6 */
-  GPIO_InitStruct.Pin = GPIO_PIN_6;
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(LED_EXT_GPIO_Port, LED_EXT_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(R1_GPIO_Port, R1_Pin, GPIO_PIN_SET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(R0_GPIO_Port, R0_Pin, GPIO_PIN_SET);
+
+  /*Configure GPIO pin : LED_EXT_Pin */
+  GPIO_InitStruct.Pin = LED_EXT_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(LED_EXT_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : C0_Pin */
+  GPIO_InitStruct.Pin = C0_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+  HAL_GPIO_Init(C0_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : C1_Pin */
+  GPIO_InitStruct.Pin = C1_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(C1_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : USB_DM_Pin USB_DP_Pin */
   GPIO_InitStruct.Pin = USB_DM_Pin|USB_DP_Pin;
@@ -255,6 +323,20 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   GPIO_InitStruct.Alternate = GPIO_AF10_USB;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : R1_Pin */
+  GPIO_InitStruct.Pin = R1_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(R1_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : R0_Pin */
+  GPIO_InitStruct.Pin = R0_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(R0_GPIO_Port, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

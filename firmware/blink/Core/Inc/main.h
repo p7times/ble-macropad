@@ -66,6 +66,12 @@ void Error_Handler(void);
 #define RCC_OSC32_IN_GPIO_Port GPIOC
 #define RCC_OSC32_OUT_Pin GPIO_PIN_15
 #define RCC_OSC32_OUT_GPIO_Port GPIOC
+#define LED_EXT_Pin GPIO_PIN_8
+#define LED_EXT_GPIO_Port GPIOB
+#define C0_Pin GPIO_PIN_6
+#define C0_GPIO_Port GPIOC
+#define C1_Pin GPIO_PIN_10
+#define C1_GPIO_Port GPIOA
 #define USB_DM_Pin GPIO_PIN_11
 #define USB_DM_GPIO_Port GPIOA
 #define USB_DP_Pin GPIO_PIN_12
@@ -74,6 +80,10 @@ void Error_Handler(void);
 #define JTMS_GPIO_Port GPIOA
 #define JTCK_Pin GPIO_PIN_14
 #define JTCK_GPIO_Port GPIOA
+#define R1_Pin GPIO_PIN_15
+#define R1_GPIO_Port GPIOA
+#define R0_Pin GPIO_PIN_10
+#define R0_GPIO_Port GPIOC
 #define JTDO_Pin GPIO_PIN_3
 #define JTDO_GPIO_Port GPIOB
 
