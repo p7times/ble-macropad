@@ -4,6 +4,10 @@ Macropad wireless cu 16 butoane, bazat pe un microcontroler ARM cu Bluetooth Low
 
 Proiect pentru disciplina *Sisteme Distribuite și de Timp Real*.
 
+## Update 3
+
+- Concectare cu succes a unui buton pe pinul D2 (pull-up), cu aprindere LED.
+
 ## Funcționalități
 
 - Matrice 4x4 de butoane, scanată de un timer hardware la 1 ms, cu debounce

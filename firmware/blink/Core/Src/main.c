@@ -124,8 +124,8 @@ int main(void)
   printf("Welcome to STM32 world !\n\r");
 
   /* -- Sample board code to switch on leds ---- */
-  BSP_LED_On(LED_BLUE);
-  BSP_LED_On(LED_GREEN);
+  //BSP_LED_On(LED_BLUE);
+  //BSP_LED_On(LED_GREEN);
   BSP_LED_On(LED_RED);
 
   /* USER CODE END BSP */
@@ -136,18 +136,22 @@ int main(void)
   {
 
     /* -- Sample board code for User push-button in interrupt mode ---- */
-    BSP_LED_Toggle(LED_BLUE);
-    HAL_Delay(delay);
+    //BSP_LED_Toggle(LED_BLUE);
+    //HAL_Delay(delay);
 
-    BSP_LED_Toggle(LED_GREEN);
-    HAL_Delay(delay);
+    //BSP_LED_Toggle(LED_GREEN);
+    //HAL_Delay(delay);
 
-    BSP_LED_Toggle(LED_RED);
-    HAL_Delay(delay);
+    //BSP_LED_Toggle(LED_RED);
+    //HAL_Delay(delay);
 
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    if(HAL_GPIO_ReadPin(GPIOC,GPIO_PIN_6)==GPIO_PIN_RESET)
+    	BSP_LED_On(LED_RED);
+    else
+    	BSP_LED_Off(LED_RED);
   }
   /* USER CODE END 3 */
 }
@@ -237,6 +241,12 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOA_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
+
+  /*Configure GPIO pin : PC6 */
+  GPIO_InitStruct.Pin = GPIO_PIN_6;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
   /*Configure GPIO pins : USB_DM_Pin USB_DP_Pin */
   GPIO_InitStruct.Pin = USB_DM_Pin|USB_DP_Pin;
