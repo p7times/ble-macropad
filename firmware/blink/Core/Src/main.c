@@ -60,19 +60,21 @@ static void MX_GPIO_Init(void);
 /* USER CODE BEGIN 0 */
 
 /* USER CODE BEGIN 0 */
-static GPIO_TypeDef *rowPort[2] = {R0_GPIO_Port, R1_GPIO_Port};
-static const uint16_t rowPin[2] = {R0_Pin, R1_Pin};
-static GPIO_TypeDef *colPort[2] = {C0_GPIO_Port, C1_GPIO_Port};
-static const uint16_t colPin[2] = {C0_Pin, C1_Pin};
-
+#define ROWS 4
+#define COLS 4
 #define DEBOUNCE_SCANS 2
 
-static uint8_t stable[2][2];   /* starea confirmată: 1 = apăsat */
-static uint8_t counter[2][2];  /* câte scanări a durat o schimbare */
+static GPIO_TypeDef *rowPort[ROWS] = {R0_GPIO_Port, R1_GPIO_Port, R2_GPIO_Port, R3_GPIO_Port};
+static const uint16_t rowPin[ROWS] = {R0_Pin, R1_Pin, R2_Pin, R3_Pin};
+static GPIO_TypeDef *colPort[COLS] = {C0_GPIO_Port, C1_GPIO_Port, C2_GPIO_Port, C3_GPIO_Port};
+static const uint16_t colPin[COLS] = {C0_Pin, C1_Pin, C2_Pin, C3_Pin};
+
+static uint8_t stable[ROWS][COLS];
+static uint8_t counter[ROWS][COLS];
 
 static void on_press(int r, int c)
 {
-  printf("Buton r%d c%d\r\n", r, c);
+  printf("Buton r%d c%d (tasta %d)\r\n", r, c, r * COLS + c);
   if (r == 0 && c == 0) BSP_LED_Toggle(LED_BLUE);
   if (r == 0 && c == 1) BSP_LED_Toggle(LED_GREEN);
   if (r == 1 && c == 0) BSP_LED_Toggle(LED_RED);
@@ -81,11 +83,11 @@ static void on_press(int r, int c)
 
 static void scan_matrix(void)
 {
-  for (int r = 0; r < 2; r++)
+  for (int r = 0; r < ROWS; r++)
   {
     HAL_GPIO_WritePin(rowPort[r], rowPin[r], GPIO_PIN_RESET);
     for (volatile int i = 0; i < 100; i++) {}
-    for (int c = 0; c < 2; c++)
+    for (int c = 0; c < COLS; c++)
     {
       uint8_t raw = (HAL_GPIO_ReadPin(colPort[c], colPin[c]) == GPIO_PIN_RESET);
       if (raw != stable[r][c])
@@ -94,7 +96,7 @@ static void scan_matrix(void)
         {
           stable[r][c] = raw;
           counter[r][c] = 0;
-          if (raw) on_press(r, c);   /* doar la apăsare, nu la eliberare */
+          if (raw) on_press(r, c);
         }
       }
       else
@@ -292,10 +294,16 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(LED_EXT_GPIO_Port, LED_EXT_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(R1_GPIO_Port, R1_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(GPIOA, R1_Pin|R0_Pin|R3_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(R0_GPIO_Port, R0_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(R2_GPIO_Port, R2_Pin, GPIO_PIN_SET);
+
+  /*Configure GPIO pins : C3_Pin C0_Pin */
+  GPIO_InitStruct.Pin = C3_Pin|C0_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
   /*Configure GPIO pin : LED_EXT_Pin */
   GPIO_InitStruct.Pin = LED_EXT_Pin;
@@ -304,17 +312,25 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(LED_EXT_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : C0_Pin */
-  GPIO_InitStruct.Pin = C0_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(C0_GPIO_Port, &GPIO_InitStruct);
+  /*Configure GPIO pins : R1_Pin R0_Pin R3_Pin */
+  GPIO_InitStruct.Pin = R1_Pin|R0_Pin|R3_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : C1_Pin */
-  GPIO_InitStruct.Pin = C1_Pin;
+  /*Configure GPIO pins : C2_Pin C1_Pin */
+  GPIO_InitStruct.Pin = C2_Pin|C1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(C1_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : R2_Pin */
+  GPIO_InitStruct.Pin = R2_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(R2_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : USB_DM_Pin USB_DP_Pin */
   GPIO_InitStruct.Pin = USB_DM_Pin|USB_DP_Pin;
@@ -323,20 +339,6 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   GPIO_InitStruct.Alternate = GPIO_AF10_USB;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : R1_Pin */
-  GPIO_InitStruct.Pin = R1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(R1_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : R0_Pin */
-  GPIO_InitStruct.Pin = R0_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(R0_GPIO_Port, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
