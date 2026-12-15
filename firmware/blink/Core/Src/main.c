@@ -18,10 +18,12 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "cmsis_os2.h"
+#include "FreeRTOS.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -31,7 +33,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define ROWS 4
+#define COLS 4
+#define DEBOUNCE_SCANS 5   /* 5 scanari x 1 ms = 5 ms */
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -43,44 +47,47 @@
 
 COM_InitTypeDef BspCOMInit;
 static uint32_t delay = 250;
-
+/* Definitions for ScanTask */
+osThreadId_t ScanTaskHandle;
+const osThreadAttr_t ScanTask_attributes = {
+  .name = "ScanTask",
+  .priority = (osPriority_t) osPriorityAboveNormal,
+  .stack_size = 256 * 4
+};
+/* Definitions for CommTask */
+osThreadId_t CommTaskHandle;
+const osThreadAttr_t CommTask_attributes = {
+  .name = "CommTask",
+  .priority = (osPriority_t) osPriorityNormal,
+  .stack_size = 512 * 4
+};
+/* Definitions for keyQueue */
+osMessageQueueId_t keyQueueHandle;
+const osMessageQueueAttr_t keyQueue_attributes = {
+  .name = "keyQueue"
+};
 /* USER CODE BEGIN PV */
-
+static GPIO_TypeDef *rowPort[ROWS] = {R0_GPIO_Port, R1_GPIO_Port, R2_GPIO_Port, R3_GPIO_Port};
+static const uint16_t rowPin[ROWS] = {R0_Pin, R1_Pin, R2_Pin, R3_Pin};
+static GPIO_TypeDef *colPort[COLS] = {C0_GPIO_Port, C1_GPIO_Port, C2_GPIO_Port, C3_GPIO_Port};
+static const uint16_t colPin[COLS] = {C0_Pin, C1_Pin, C2_Pin, C3_Pin};
+static uint8_t stable[ROWS][COLS];
+static uint8_t counter[ROWS][COLS];
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 void PeriphCommonClock_Config(void);
 static void MX_GPIO_Init(void);
+void StartScanTask(void *argument);
+void StartCommTask(void *argument);
+
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
-/* USER CODE BEGIN 0 */
-#define ROWS 4
-#define COLS 4
-#define DEBOUNCE_SCANS 2
-
-static GPIO_TypeDef *rowPort[ROWS] = {R0_GPIO_Port, R1_GPIO_Port, R2_GPIO_Port, R3_GPIO_Port};
-static const uint16_t rowPin[ROWS] = {R0_Pin, R1_Pin, R2_Pin, R3_Pin};
-static GPIO_TypeDef *colPort[COLS] = {C0_GPIO_Port, C1_GPIO_Port, C2_GPIO_Port, C3_GPIO_Port};
-static const uint16_t colPin[COLS] = {C0_Pin, C1_Pin, C2_Pin, C3_Pin};
-
-static uint8_t stable[ROWS][COLS];
-static uint8_t counter[ROWS][COLS];
-
-static void on_press(int r, int c)
-{
-  printf("Buton r%d c%d (tasta %d)\r\n", r, c, r * COLS + c);
-  if (r == 0 && c == 0) BSP_LED_Toggle(LED_BLUE);
-  if (r == 0 && c == 1) BSP_LED_Toggle(LED_GREEN);
-  if (r == 1 && c == 0) BSP_LED_Toggle(LED_RED);
-  if (r == 1 && c == 1) HAL_GPIO_TogglePin(LED_EXT_GPIO_Port, LED_EXT_Pin);
-}
-
 static void scan_matrix(void)
 {
   for (int r = 0; r < ROWS; r++)
@@ -96,7 +103,11 @@ static void scan_matrix(void)
         {
           stable[r][c] = raw;
           counter[r][c] = 0;
-          if (raw) on_press(r, c);
+          if (raw)
+          {
+            uint8_t key = (uint8_t)(r * COLS + c);
+            osMessageQueuePut(keyQueueHandle, &key, 0, 0);
+          }
         }
       }
       else
@@ -147,6 +158,44 @@ int main(void)
 
   /* USER CODE END 2 */
 
+  /* Init scheduler */
+  osKernelInitialize();
+
+  /* USER CODE BEGIN RTOS_MUTEX */
+  /* add mutexes, ... */
+  /* USER CODE END RTOS_MUTEX */
+
+  /* USER CODE BEGIN RTOS_SEMAPHORES */
+  /* add semaphores, ... */
+  /* USER CODE END RTOS_SEMAPHORES */
+
+  /* USER CODE BEGIN RTOS_TIMERS */
+  /* start timers, add new ones, ... */
+  /* USER CODE END RTOS_TIMERS */
+
+  /* Create the queue(s) */
+  /* creation of keyQueue */
+  keyQueueHandle = osMessageQueueNew (16, 1, &keyQueue_attributes);
+
+  /* USER CODE BEGIN RTOS_QUEUES */
+  /* add queues, ... */
+  /* USER CODE END RTOS_QUEUES */
+
+  /* Create the thread(s) */
+  /* creation of ScanTask */
+  ScanTaskHandle = osThreadNew(StartScanTask, NULL, &ScanTask_attributes);
+
+  /* creation of CommTask */
+  CommTaskHandle = osThreadNew(StartCommTask, NULL, &CommTask_attributes);
+
+  /* USER CODE BEGIN RTOS_THREADS */
+  /* add threads, ... */
+  /* USER CODE END RTOS_THREADS */
+
+  /* USER CODE BEGIN RTOS_EVENTS */
+  /* add events, ... */
+  /* USER CODE END RTOS_EVENTS */
+
   /* Initialize leds */
   BSP_LED_Init(LED_BLUE);
   BSP_LED_Init(LED_GREEN);
@@ -180,6 +229,11 @@ int main(void)
 
   /* USER CODE END BSP */
 
+  /* Start scheduler */
+  osKernelStart();
+
+  /* We should never get here as control is now taken by the scheduler */
+
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
@@ -198,8 +252,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-	    scan_matrix();
-	    HAL_Delay(20);
+
   }
   /* USER CODE END 3 */
 }
@@ -348,6 +401,72 @@ static void MX_GPIO_Init(void)
 /* USER CODE BEGIN 4 */
 
 /* USER CODE END 4 */
+
+/* USER CODE BEGIN Header_StartScanTask */
+/**
+  * @brief  Function implementing the ScanTask thread.
+  * @param  argument: Not used
+  * @retval None
+  */
+/* USER CODE END Header_StartScanTask */
+void StartScanTask(void *argument)
+{
+  /* USER CODE BEGIN StartScanTask */
+  uint32_t next = osKernelGetTickCount();
+  for(;;)
+  {
+    next += 1;                 /* la fiecare 1 ms */
+    osDelayUntil(next);
+    scan_matrix();
+  }
+  /* USER CODE END StartScanTask */
+}
+
+/* USER CODE BEGIN Header_StartCommTask */
+/**
+* @brief Function implementing the CommTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartCommTask */
+void StartCommTask(void *argument)
+{
+  /* USER CODE BEGIN StartCommTask */
+  uint8_t key;
+  for(;;)
+  {
+    if (osMessageQueueGet(keyQueueHandle, &key, NULL, osWaitForever) == osOK)
+    {
+      printf("Tasta %d (r%d c%d)\r\n", key, key / COLS, key % COLS);
+      if (key == 0) BSP_LED_Toggle(LED_BLUE);
+      if (key == 1) BSP_LED_Toggle(LED_GREEN);
+      if (key == 4) BSP_LED_Toggle(LED_RED);
+      if (key == 5) HAL_GPIO_TogglePin(LED_EXT_GPIO_Port, LED_EXT_Pin);
+    }
+  }
+  /* USER CODE END StartCommTask */
+}
+/**
+  * @brief  Period elapsed callback in non blocking mode
+  * @note   This function is called  when TIM17 interrupt took place, inside
+  * HAL_TIM_IRQHandler(). It makes a direct call to HAL_IncTick() to increment
+  * a global variable "uwTick" used as application time base.
+  * @param  htim : TIM handle
+  * @retval None
+  */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+  /* USER CODE BEGIN Callback 0 */
+
+  /* USER CODE END Callback 0 */
+  if (htim->Instance == TIM17)
+  {
+    HAL_IncTick();
+  }
+  /* USER CODE BEGIN Callback 1 */
+
+  /* USER CODE END Callback 1 */
+}
 
 /**
   * @brief EXTI line detection callback.

@@ -1,17 +1,40 @@
-# BLE Macropad: controller în timp real pe RTOS
+# BLE Macropad: controler în timp real pe RTOS
 
-Macropad wireless cu 16 butoane, bazat pe un microcontroler ARM cu Bluetooth Low Energy. Apăsările sunt citite în timp real și trimise laptopului ca tastatură BLE (HID over GATT), pentru a executa comenzi pe laptop.
+Macropad wireless cu 16 butoane, bazat pe un microcontroler ARM cu Bluetooth Low Energy. Apăsările sunt citite în timp real și trimise laptopului ca tastatură BLE (HID over GATT), pentru a executa comenzi pe laptop (de exemplu schimbarea scenelor în OBS).
 
 Proiect pentru disciplina *Sisteme Distribuite și de Timp Real*.
 
-## Stadiu actual: prototip pe Nucleo-WB55RG (matrice 4x4)
+## Funcționalități țintă
 
-Faza intermediară, fără RTOS și fără Bluetooth: citirea unei matrice de 16 butoane cu diode, cu debounce.
+- Matrice 4x4 de butoane, scanată de un timer hardware la 1 ms, cu debounce
+- Trimitere taste prin BLE (HID over GATT), fără drivere sau software pe laptop
+- Feedback local pe LED-uri: tasta apăsată, starea conexiunii BLE, nivelul bateriei
+- Alimentare de la acumulator Li-Po, încărcare prin USB-A
+- PCB propriu, proiectat în KiCad
+
+## Arhitectură
+
+| Componentă | Alegere |
+|---|---|
+| Microcontroler | STM32WB55RG (Nucleo-WB55RG pentru prototip) |
+| RTOS | FreeRTOS (prin CMSIS-RTOS v2) |
+| Protocol | Bluetooth Low Energy (HID over GATT) |
+| Limbaj | C |
+
+Două taskuri independente, sincronizate prin primitive RTOS:
+
+- **Task scanare:** citește matricea, face debounce, actualizează LED-urile, pune evenimentele în coadă
+- **Task BLE:** gestionează conexiunea și trimite rapoartele HID
+- **Concurență:** coadă de mesaje între taskuri, mutex pe starea comună, ISR -> semafor
+
+## Stadiu actual: prototip pe Nucleo-WB55RG (matrice 4x4 + FreeRTOS)
+
+Matricea de 16 butoane cu diode e citită de un task FreeRTOS, iar evenimentele sunt trimise printr-o coadă către un al doilea task. Fără Bluetooth deocamdată.
 
 ### Hardware
 - Placă Nucleo-WB55RG (STM32WB55RG), programată prin ST-LINK
 - 16 butoane tactile în matrice 4x4, cu câte o diodă 1N4148 în serie (anodul spre buton, catodul spre rând)
-- Un LED extern cu rezistență de 330 Ω, comandat de S11
+- Un LED extern cu rezistență de 330 Ω
 
 ### Conexiuni (conector Arduino, pini D0-D7)
 
@@ -28,37 +51,26 @@ Faza intermediară, fără RTOS și fără Bluetooth: citirea unei matrice de 16
 
 Corespondența D0-D7 și pinii STM32 vine din manualul plăcii (UM2819, Tabelul 9).
 
-### Cum funcționează codul
-1. **Scanare pe rânduri:** pe rând, fiecare rând se pune pe 0 (activ), iar celelalte rămân pe 1. Dacă un buton de pe rândul activ e apăsat, coloana lui citește 0. Diodele împiedică apăsările fantomă.
-2. **Debounce:** o schimbare de stare se acceptă doar dacă rămâne stabilă 2 scanări consecutive (~40 ms), deci zgomotul de contact e ignorat.
-3. **Detectarea apăsării:** funcția `on_press()` rulează o singură dată, când butonul trece din liber în apăsat, indiferent cât timp e ținut.
-4. **Acțiuni:** fiecare apăsare scrie `Buton rX cY (tasta N)` pe portul serial virtual (115200 baud), cu `N = rând * 4 + coloană` (0-15). În plus, S00, S01 și S10 comută LED-urile plăcii (albastru, verde, roșu), iar S11 comută LED-ul extern.
+### Arhitectura software curentă
 
-Scanarea se face prin polling, cu `HAL_Delay(20)` în bucla principală. Va fi înlocuită cu un timer hardware la 1 ms și un task FreeRTOS.
+```
+ScanTask (prioritate AboveNormal) -> [keyQueue] -> CommTask (prioritate Normal)
+```
 
-
-## Funcționalități
-
-- Matrice 4x4 de butoane, scanată de un timer hardware la 1 ms, cu debounce
-- Trimitere taste prin BLE (HID over GATT), fără drivere sau software pe laptop
-- Feedback local pe LED-uri: tasta apăsată, starea conexiunii BLE, nivelul bateriei
-- Alimentare de la acumulator Li-Po, încărcare prin USB-A
-- PCB propriu, proiectat în KiCad
-
-## Arhitectură
-
-| Componentă | Alegere |
+| Element | Configurare |
 |---|---|
-| Microcontroler | STM32WB55 |
-| RTOS | FreeRTOS |
-| Protocol | Bluetooth Low Energy (HID over GATT) |
-| Limbaj | C |
+| Timebase HAL | TIM17 (SysTick e ocupat de FreeRTOS) |
+| Tick FreeRTOS | 1000 Hz (1 tick = 1 ms) |
+| ScanTask | stivă 256 cuvinte, rulează la fiecare 1 ms (`osDelayUntil`) |
+| CommTask | stivă 512 cuvinte, blocat pe coadă (`osWaitForever`) |
+| keyQueue | 16 elemente de câte 1 octet (numărul tastei, 0-15) |
 
-Două taskuri independente, sincronizate prin primitive RTOS:
+- **ScanTask:** activează pe rând fiecare rând (îl pune pe 0), citește coloanele, face debounce și, la o apăsare confirmată, pune `rând * 4 + coloană` în coadă fără să aștepte. Diodele împiedică apăsările fantomă.
+- **Debounce:** o schimbare de stare se acceptă dacă rămâne stabilă 5 scanări consecutive (~5 ms).
+- **CommTask:** scoate tastele din coadă și scrie `Tasta N (rX cY)` pe portul serial virtual (115200 baud). Doar acest task folosește `printf`, deci nu apar scrieri simultane. Pentru test, tastele 0, 1 și 4 comută LED-urile plăcii (albastru, verde, roșu), iar tasta 5 comută LED-ul extern.
+- **Evenimente, nu stări:** taskul de scanare raportează doar momentul apăsării, nu cât timp e ținut butonul.
 
-- **Task scanare:** citește matricea, face debounce, actualizează LED-urile, pune evenimentele în coadă
-- **Task BLE:** gestionează conexiunea și trimite rapoartele HID
-- **Concurență:** coadă de mesaje între taskuri, mutex pe starea comună, ISR -> semafor
+Codul aplicației e în `Core/Src/main.c`, în zonele `USER CODE`, restul fiind generat de CubeMX.
 
 ## Resurse hardware folosite
 
@@ -80,17 +92,25 @@ Latența apăsare -> transmisie radio se măsoară pe placă, cu un pin de test 
 
 ## Build și rulare
 
-```
-# de completat după alegerea platformei
-```
+1. Deschide STM32CubeIDE cu un workspace separat de folderul proiectului.
+2. *File -> Import -> Existing Projects into Workspace* și alege folderul proiectului (fără să bifezi copierea).
+3. **Build**, apoi **Run** cu placa conectată pe portul ST-LINK.
+4. Terminal serial:
+   ```
+   minicom -D /dev/ttyACM0 -b 115200
+   ```
+   (cu *Hardware Flow Control* pe No). Apasă RESET pentru mesajul de întâmpinare.
 
 ## Stare
 
 - [x] Prototip pe placă de dezvoltare
-- [x] Scanare matrice 2x2 + debounce
-- [x] Matrice 4x4
+- [x] Scanare matrice + debounce
+- [x] Matrice 4x4 (16 butoane)
+- [x] Taskuri FreeRTOS + coadă
+- [ ] Timer hardware 1 ms + semafor din ISR
+- [ ] Mutex pe stare comună
 - [ ] BLE HID funcțional
-- [ ] Taskuri FreeRTOS, coadă, mutex
 - [ ] Măsurători de latență
+- [ ] LED-uri de stare (PWM, DMA, ADC baterie)
 - [ ] PCB în KiCad
 - [ ] Articol IEEE
