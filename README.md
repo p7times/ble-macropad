@@ -107,6 +107,7 @@ Latența apăsare -> transmisie radio se măsoară pe placă, cu un pin de test 
 - [x] Scanare matrice + debounce
 - [x] Matrice 4x4 (16 butoane)
 - [x] Taskuri FreeRTOS + coadă
+- [x] BLE HID verificat cu exemplul ST (mouse), pe Nucleo-WB55RG
 - [ ] Timer hardware 1 ms + semafor din ISR
 - [ ] Mutex pe stare comună
 - [ ] BLE HID funcțional
