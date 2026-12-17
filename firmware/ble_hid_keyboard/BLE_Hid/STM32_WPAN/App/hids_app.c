@@ -59,6 +59,9 @@ typedef struct
 #define KBD_F13   0x68
 #define KBD_F14   0x69
 #define KBD_F15   0x6A
+#define KBD_A   0x04
+#define KBD_B   0x05
+#define KBD_C   0x06
 
 #define MOUSE_LEFT_BUTTON       0x01
 #define MOUSE_MIDDLE_BUTTON     0x04
@@ -129,16 +132,20 @@ void HIDS_Notification(HIDS_App_Notification_evt_t *pNotification)
 #if(BLE_CFG_HIDS_INPUT_REPORT_NB != 0)
     case HIDS_REPORT_NOTIFICATION_ENABLED:
       {
-        BLE_DBG_APP_MSG("HIDS_REPORT_NOTIFICATION_ENABLED\n");
-        HIDSAPP_Context[pNotification->Index].ReportNotificationEnabled[pNotification->Index] = ENABLED;
+        BLE_DBG_APP_MSG("HIDS_REPORT_NOTIFICATION_ENABLED (inst=%d, idx=%d)\n",
+                        pNotification->Instance,
+                        pNotification->Index);
+        HIDSAPP_Context[pNotification->Instance].ReportNotificationEnabled[pNotification->Index] = ENABLED;
         aci_gatt_store_db(); /* Store CCCD value in GATT database: CCCD state restored if reset */
       }
       break;
 
     case HIDS_REPORT_NOTIFICATION_DISABLED:
       {
-        BLE_DBG_APP_MSG("HIDS_REPORT_NOTIFICATION_DISABLED\n");
-        HIDSAPP_Context[pNotification->Index].ReportNotificationEnabled[pNotification->Index] = DISABLED;
+        BLE_DBG_APP_MSG("HIDS_REPORT_NOTIFICATION_DISABLED (inst=%d, idx=%d)\n",
+                        pNotification->Instance,
+                        pNotification->Index);
+        HIDSAPP_Context[pNotification->Instance].ReportNotificationEnabled[pNotification->Index] = DISABLED;
         aci_gatt_store_db(); /* Store CCCD value in GATT database: CCCD state restored if reset */
       }
       break;
@@ -302,6 +309,9 @@ static void send_key(uint8_t keycode)
   keyboard_report_t report = {0};
   tBleStatus result;
 
+  APP_DBG_MSG("send_key: keycode=0x%02X, conn=%d\n",
+              keycode, APP_BLE_Get_Server_Connection_Status());
+
   if(APP_BLE_Get_Server_Connection_Status() == APP_BLE_CONNECTED_SERVER)
   {
     /* Tasta apasata */
@@ -311,6 +321,10 @@ static void send_key(uint8_t keycode)
     if(result != BLE_STATUS_SUCCESS)
     {
       APP_DBG_MSG("Key press Failed error 0x%X\n", result);
+    }
+    else
+    {
+      APP_DBG_MSG("Key press OK: 0x%02X\n", keycode);
     }
 
     HAL_Delay(KEY_DELAY);
@@ -323,10 +337,14 @@ static void send_key(uint8_t keycode)
     {
       APP_DBG_MSG("Key release Failed error 0x%X\n", result);
     }
+    else
+    {
+      APP_DBG_MSG("Key release OK\n");
+    }
   }
 }
 
-void SW1_Button_Action(void) { send_key(KBD_F13); }
-void SW2_Button_Action(void) { send_key(KBD_F14); }
-void SW3_Button_Action(void) { send_key(KBD_F15); }
+void SW1_Button_Action(void) { send_key(KBD_A); }
+void SW2_Button_Action(void) { send_key(KBD_B); }
+void SW3_Button_Action(void) { send_key(KBD_C); }
 

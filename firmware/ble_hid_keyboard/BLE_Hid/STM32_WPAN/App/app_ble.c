@@ -542,118 +542,121 @@ SVCCTL_UserEvtFlowStatus_t SVCCTL_App_Notification(void *p_Pckt)
           }
 
           case HCI_LE_CONNECTION_COMPLETE_SUBEVT_CODE:
-          {
-            p_connection_complete_event = (hci_le_connection_complete_event_rp0 *)p_meta_evt->data;
-            /**
-             * The connection is done, there is no need anymore to schedule the LP ADV
-             */
+                    {
+                      p_connection_complete_event = (hci_le_connection_complete_event_rp0 *)p_meta_evt->data;
+                      /**
+                       * The connection is done, there is no need anymore to schedule the LP ADV
+                       */
 
-            HW_TS_Stop(BleApplicationContext.Advertising_mgr_timer_Id);
+                      HW_TS_Stop(BleApplicationContext.Advertising_mgr_timer_Id);
 
-            APP_DBG_MSG(">>== HCI_LE_CONNECTION_COMPLETE_SUBEVT_CODE - Connection handle: 0x%x\n", p_connection_complete_event->Connection_Handle);
-            APP_DBG_MSG("     - Connection established with Central: @:%02x:%02x:%02x:%02x:%02x:%02x\n",
-                        p_connection_complete_event->Peer_Address[5],
-                        p_connection_complete_event->Peer_Address[4],
-                        p_connection_complete_event->Peer_Address[3],
-                        p_connection_complete_event->Peer_Address[2],
-                        p_connection_complete_event->Peer_Address[1],
-                        p_connection_complete_event->Peer_Address[0]);
-            APP_DBG_MSG("     - Connection Interval:   %.2f ms\n     - Connection latency:    %d\n     - Supervision Timeout: %d ms\n\r",
-                        p_connection_complete_event->Conn_Interval*1.25,
-                        p_connection_complete_event->Conn_Latency,
-                        p_connection_complete_event->Supervision_Timeout*10
-                       );
+                      APP_DBG_MSG(">>== HCI_LE_CONNECTION_COMPLETE_SUBEVT_CODE - Connection handle: 0x%x\n", p_connection_complete_event->Connection_Handle);
+                      APP_DBG_MSG("     - Connection established with Central: @:%02x:%02x:%02x:%02x:%02x:%02x\n",
+                                  p_connection_complete_event->Peer_Address[5],
+                                  p_connection_complete_event->Peer_Address[4],
+                                  p_connection_complete_event->Peer_Address[3],
+                                  p_connection_complete_event->Peer_Address[2],
+                                  p_connection_complete_event->Peer_Address[1],
+                                  p_connection_complete_event->Peer_Address[0]);
+                      APP_DBG_MSG("     - Connection Interval:   %.2f ms\n     - Connection latency:    %d\n     - Supervision Timeout: %d ms\n\r",
+                                  p_connection_complete_event->Conn_Interval*1.25,
+                                  p_connection_complete_event->Conn_Latency,
+                                  p_connection_complete_event->Supervision_Timeout*10
+                                 );
 
-            /* Find index of a connection not in APP_BLE_IDLE, APP_BLE_CONNECTED_SERVER or APP_BLE_CONNECTED_CLIENT state */
-            index = 0;
-            while((index < CFG_BLE_NUM_LINK) &&
-                ((BleApplicationContext.Device_Connection_Status[index] == APP_BLE_IDLE) ||
-                    (BleApplicationContext.Device_Connection_Status[index] == APP_BLE_CONNECTED_SERVER) ||
-                    (BleApplicationContext.Device_Connection_Status[index] == APP_BLE_CONNECTED_CLIENT)))
-            {
-              index++;
-            }
+                      /* Find index of a connection not in APP_BLE_IDLE, APP_BLE_CONNECTED_SERVER or APP_BLE_CONNECTED_CLIENT state */
+                      index = 0;
+                      while((index < CFG_BLE_NUM_LINK) &&
+                          ((BleApplicationContext.Device_Connection_Status[index] == APP_BLE_IDLE) ||
+                              (BleApplicationContext.Device_Connection_Status[index] == APP_BLE_CONNECTED_SERVER) ||
+                              (BleApplicationContext.Device_Connection_Status[index] == APP_BLE_CONNECTED_CLIENT)))
+                      {
+                        index++;
+                      }
 
-            if(index < CFG_BLE_NUM_LINK)
-            {
-              if(BleApplicationContext.Device_Connection_Status[index] == APP_BLE_LP_CONNECTING)
-              {
-                /* Connection as client */
-                BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_CLIENT;
-              }
-              else
-              {
-                /* Connection as server */
-                BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_SERVER;
-              }
-              BleApplicationContext.BleApplicationContext_legacy.connectionHandle[index] = p_connection_complete_event->Connection_Handle;
-            }
-            else
-            {
-              APP_DBG_MSG("No stored connection in state different than APP_BLE_IDLE, APP_BLE_CONNECTED_CLIENT and APP_BLE_CONNECTED_SERVER!\n");
-            }
-            /* USER CODE BEGIN HCI_EVT_LE_CONN_COMPLETE */
+                      if(index < CFG_BLE_NUM_LINK)
+                      {
+                        if(BleApplicationContext.Device_Connection_Status[index] == APP_BLE_LP_CONNECTING)
+                        {
+                          /* Connection as client */
+                          BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_CLIENT;
+                        }
+                        else
+                        {
+                          /* Connection as server */
+                          BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_SERVER;
+                        }
+                        BleApplicationContext.BleApplicationContext_legacy.connectionHandle[index] = p_connection_complete_event->Connection_Handle;
 
-            /* USER CODE END HCI_EVT_LE_CONN_COMPLETE */
-            break; /* HCI_LE_CONNECTION_COMPLETE_SUBEVT_CODE */
-          }
-          
-          case HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE:
-          {
-            hci_le_enhanced_connection_complete_event_rp0 *p_enhanced_connection_complete_event;
-            p_enhanced_connection_complete_event = (hci_le_enhanced_connection_complete_event_rp0 *) p_meta_evt->data;
-            
-            /**
-             * The connection is done, there is no need anymore to schedule the LP ADV
-             */
-            HW_TS_Stop(BleApplicationContext.Advertising_mgr_timer_Id);
+                        /* USER CODE BEGIN HCI_EVT_LE_CONN_COMPLETE */
 
-            APP_DBG_MSG(">>== HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE - Connection handle: 0x%x\n", p_enhanced_connection_complete_event->Connection_Handle);
-            APP_DBG_MSG("     - Connection established with Central: @:%02x:%02x:%02x:%02x:%02x:%02x\n",
-                        p_enhanced_connection_complete_event->Peer_Address[5],
-                        p_enhanced_connection_complete_event->Peer_Address[4],
-                        p_enhanced_connection_complete_event->Peer_Address[3],
-                        p_enhanced_connection_complete_event->Peer_Address[2],
-                        p_enhanced_connection_complete_event->Peer_Address[1],
-                        p_enhanced_connection_complete_event->Peer_Address[0]);
-            APP_DBG_MSG("     - Connection Interval:   %.2f ms\n     - Connection latency:    %d\n     - Supervision Timeout: %d ms\n\r",
-                        p_enhanced_connection_complete_event->Conn_Interval*1.25,
-                        p_enhanced_connection_complete_event->Conn_Latency,
-                        p_enhanced_connection_complete_event->Supervision_Timeout*10
-                       );
-             /* Find index of a connection not in APP_BLE_IDLE, APP_BLE_CONNECTED_SERVER or APP_BLE_CONNECTED_CLIENT state */
-            index = 0;
-            while((index < CFG_BLE_NUM_LINK) &&
-                ((BleApplicationContext.Device_Connection_Status[index] == APP_BLE_IDLE) ||
-                    (BleApplicationContext.Device_Connection_Status[index] == APP_BLE_CONNECTED_SERVER) ||
-                    (BleApplicationContext.Device_Connection_Status[index] == APP_BLE_CONNECTED_CLIENT)))
-            {
-              index++;
-            }
-            
-            if(index < CFG_BLE_NUM_LINK)
-            {
-              if(BleApplicationContext.Device_Connection_Status[index] == APP_BLE_LP_CONNECTING)
-              {
-                /* Connection as client */
-                BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_CLIENT;
-              }
-              else
-              {
-                /* Connection as server */
-                BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_SERVER;
-              }
-              BleApplicationContext.BleApplicationContext_legacy.connectionHandle[index] = p_enhanced_connection_complete_event->Connection_Handle;
-            }
-            else
-            {
-              APP_DBG_MSG("No stored connection in state different than APP_BLE_IDLE, APP_BLE_CONNECTED_CLIENT and APP_BLE_CONNECTED_SERVER!\n");
-            }
-            /* USER CODE BEGIN HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE */
+                        /* USER CODE END HCI_EVT_LE_CONN_COMPLETE */
+                      }
+                      else
+                      {
+                        APP_DBG_MSG("No stored connection in state different than APP_BLE_IDLE, APP_BLE_CONNECTED_CLIENT and APP_BLE_CONNECTED_SERVER!\n");
+                      }
+                      break; /* HCI_LE_CONNECTION_COMPLETE_SUBEVT_CODE */
+                    }
 
-            /* USER CODE END HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE */
-            break; /* HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE */
-          }
+                    case HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE:
+                    {
+                      hci_le_enhanced_connection_complete_event_rp0 *p_enhanced_connection_complete_event;
+                      p_enhanced_connection_complete_event = (hci_le_enhanced_connection_complete_event_rp0 *) p_meta_evt->data;
+
+                      /**
+                       * The connection is done, there is no need anymore to schedule the LP ADV
+                       */
+                      HW_TS_Stop(BleApplicationContext.Advertising_mgr_timer_Id);
+
+                      APP_DBG_MSG(">>== HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE - Connection handle: 0x%x\n", p_enhanced_connection_complete_event->Connection_Handle);
+                      APP_DBG_MSG("     - Connection established with Central: @:%02x:%02x:%02x:%02x:%02x:%02x\n",
+                                  p_enhanced_connection_complete_event->Peer_Address[5],
+                                  p_enhanced_connection_complete_event->Peer_Address[4],
+                                  p_enhanced_connection_complete_event->Peer_Address[3],
+                                  p_enhanced_connection_complete_event->Peer_Address[2],
+                                  p_enhanced_connection_complete_event->Peer_Address[1],
+                                  p_enhanced_connection_complete_event->Peer_Address[0]);
+                      APP_DBG_MSG("     - Connection Interval:   %.2f ms\n     - Connection latency:    %d\n     - Supervision Timeout: %d ms\n\r",
+                                  p_enhanced_connection_complete_event->Conn_Interval*1.25,
+                                  p_enhanced_connection_complete_event->Conn_Latency,
+                                  p_enhanced_connection_complete_event->Supervision_Timeout*10
+                                 );
+
+                      /* Find index of a connection not in APP_BLE_IDLE, APP_BLE_CONNECTED_SERVER or APP_BLE_CONNECTED_CLIENT state */
+                      index = 0;
+                      while((index < CFG_BLE_NUM_LINK) &&
+                          ((BleApplicationContext.Device_Connection_Status[index] == APP_BLE_IDLE) ||
+                              (BleApplicationContext.Device_Connection_Status[index] == APP_BLE_CONNECTED_SERVER) ||
+                              (BleApplicationContext.Device_Connection_Status[index] == APP_BLE_CONNECTED_CLIENT)))
+                      {
+                        index++;
+                      }
+
+                      if(index < CFG_BLE_NUM_LINK)
+                      {
+                        if(BleApplicationContext.Device_Connection_Status[index] == APP_BLE_LP_CONNECTING)
+                        {
+                          /* Connection as client */
+                          BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_CLIENT;
+                        }
+                        else
+                        {
+                          /* Connection as server */
+                          BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_SERVER;
+                        }
+                        BleApplicationContext.BleApplicationContext_legacy.connectionHandle[index] = p_enhanced_connection_complete_event->Connection_Handle;
+
+                        /* USER CODE BEGIN HCI_EVT_LE_ENHANCED_CONN_COMPLETE */
+
+                        /* USER CODE END HCI_EVT_LE_ENHANCED_CONN_COMPLETE */
+                      }
+                      else
+                      {
+                        APP_DBG_MSG("No stored connection in state different than APP_BLE_IDLE, APP_BLE_CONNECTED_CLIENT and APP_BLE_CONNECTED_SERVER!\n");
+                      }
+                      break; /* HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE */
+                    }
 
           default:
             /* USER CODE BEGIN SUBEVENT_DEFAULT */

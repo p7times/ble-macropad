@@ -1,6 +1,6 @@
-/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:124:6:HIDS_Notification	3
-/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:261:6:HIDSAPP_Init	3
-/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:300:13:send_key	4
-/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:329:6:SW1_Button_Action	1
-/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:330:6:SW2_Button_Action	1
-/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:331:6:SW3_Button_Action	1
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:127:6:HIDS_Notification	3
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:268:6:HIDSAPP_Init	3
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:307:13:send_key	4
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:347:6:SW1_Button_Action	1
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:348:6:SW2_Button_Action	1
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Projects/P-NUCLEO-WB55.Nucleo/Applications/BLE/BLE_Hid/STM32_WPAN/App/hids_app.c:349:6:SW3_Button_Action	1
