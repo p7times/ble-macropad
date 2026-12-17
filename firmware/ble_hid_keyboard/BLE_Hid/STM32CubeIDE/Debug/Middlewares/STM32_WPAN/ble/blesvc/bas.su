@@ -1,0 +1,4 @@
+../../../../../../../Middlewares/ST/STM32_WPAN/ble/core/ble_legacy.h:333:12:aci_gatt_allow_read	16	static
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Middlewares/ST/STM32_WPAN/ble/svc/Src/bas.c:62:30:BAS_Event_Handler	40	static
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Middlewares/ST/STM32_WPAN/ble/svc/Src/bas.c:143:6:BAS_Init	64	static
+/home/user/STM32Cube/Repository/STM32Cube_FW_WB_V1.25.0/Middlewares/ST/STM32_WPAN/ble/svc/Src/bas.c:269:6:BAS_Update_Char	24	static
