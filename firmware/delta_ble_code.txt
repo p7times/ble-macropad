@@ -1,0 +1,363 @@
+diff -ruN -w -B --strip-trailing-cr -x STM32CubeIDE /home/user/Desktop/personal/homework/master-an-1/sdtr/BLE_Hid_ORIGINAL/STM32_WPAN/App/app_ble.c /home/user/Desktop/personal/homework/master-an-1/sdtr/ble-macropad/firmware/ble_hid_keyboard/BLE_Hid/STM32_WPAN/App/app_ble.c
+
+--- /home/user/Desktop/personal/homework/master-an-1/sdtr/BLE_Hid_ORIGINAL/STM32_WPAN/App/app_ble.c	2026-10-29 19:21:50.000000000 +0200
++++ /home/user/Desktop/personal/homework/master-an-1/sdtr/ble-macropad/firmware/ble_hid_keyboard/BLE_Hid/STM32_WPAN/App/app_ble.c	2026-12-17 23:07:22.004552404 +0200
+@@ -587,14 +587,15 @@
+                 BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_SERVER;
+               }
+               BleApplicationContext.BleApplicationContext_legacy.connectionHandle[index] = p_connection_complete_event->Connection_Handle;
++
++                        /* USER CODE BEGIN HCI_EVT_LE_CONN_COMPLETE */
++
++                        /* USER CODE END HCI_EVT_LE_CONN_COMPLETE */
+             }
+             else
+             {
+               APP_DBG_MSG("No stored connection in state different than APP_BLE_IDLE, APP_BLE_CONNECTED_CLIENT and APP_BLE_CONNECTED_SERVER!\n");
+             }
+-            /* USER CODE BEGIN HCI_EVT_LE_CONN_COMPLETE */
+-
+-            /* USER CODE END HCI_EVT_LE_CONN_COMPLETE */
+             break; /* HCI_LE_CONNECTION_COMPLETE_SUBEVT_CODE */
+           }
+           
+@@ -644,14 +646,15 @@
+                 BleApplicationContext.Device_Connection_Status[index] = APP_BLE_CONNECTED_SERVER;
+               }
+               BleApplicationContext.BleApplicationContext_legacy.connectionHandle[index] = p_enhanced_connection_complete_event->Connection_Handle;
++
++                        /* USER CODE BEGIN HCI_EVT_LE_ENHANCED_CONN_COMPLETE */
++
++                        /* USER CODE END HCI_EVT_LE_ENHANCED_CONN_COMPLETE */
+             }
+             else
+             {
+               APP_DBG_MSG("No stored connection in state different than APP_BLE_IDLE, APP_BLE_CONNECTED_CLIENT and APP_BLE_CONNECTED_SERVER!\n");
+             }
+-            /* USER CODE BEGIN HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE */
+-
+-            /* USER CODE END HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE */
+             break; /* HCI_LE_ENHANCED_CONNECTION_COMPLETE_SUBEVT_CODE */
+           }
+ 
+
+
+
+
+diff -ruN -w -B --strip-trailing-cr -x STM32CubeIDE /home/user/Desktop/personal/homework/master-an-1/sdtr/BLE_Hid_ORIGINAL/STM32_WPAN/App/ble_conf.h /home/user/Desktop/personal/homework/master-an-1/sdtr/ble-macropad/firmware/ble_hid_keyboard/BLE_Hid/STM32_WPAN/App/ble_conf.h
+--- /home/user/Desktop/personal/homework/master-an-1/sdtr/BLE_Hid_ORIGINAL/STM32_WPAN/App/ble_conf.h	2026-10-29 19:21:50.000000000 +0200
++++ /home/user/Desktop/personal/homework/master-an-1/sdtr/ble-macropad/firmware/ble_hid_keyboard/BLE_Hid/STM32_WPAN/App/ble_conf.h	2026-12-17 22:52:19.117179029 +0200
+@@ -94,7 +94,7 @@
+ #define BLE_CFG_HIDS_NUMBER                                                    1
+ #define BLE_CFG_HIDS_REPORT_MAP_MAX_LEN                                       52
+ #define BLE_CFG_HIDS_REPORT_REFERENCE_LEN                                      2
+-#define BLE_CFG_HIDS_REPORT_MAX_LEN                                            4
++#define BLE_CFG_HIDS_REPORT_MAX_LEN                                            8
+ #define BLE_CFG_HIDS_EXTERNAL_REPORT_REFERENCE_LEN                             2
+ #define BLE_CFG_HIDS_BOOT_KEYBOARD_INPUT_REPORT_MAX_LEN                       80
+ #define BLE_CFG_HIDS_BOOT_KEYBOARD_OUTPUT_REPORT_MAX_LEN                      80
+@@ -125,6 +125,6 @@
+ #define BLE_CFG_UNKNOWN_APPEARANCE                                           (0)
+ #define BLE_CFG_HID_MOUSE_APPEARANCE                                       (962)
+ #define BLE_CFG_HID_KEYBOARD_APPEARANCE                                    (961)
+-#define BLE_CFG_GAP_APPEARANCE                 (BLE_CFG_HID_MOUSE_APPEARANCE)
++#define BLE_CFG_GAP_APPEARANCE                 (BLE_CFG_HID_KEYBOARD_APPEARANCE)
+ 
+ #endif /* BLE_CONF_H */
+
+
+
+
+
+diff -ruN -w -B --strip-trailing-cr -x STM32CubeIDE /home/user/Desktop/personal/homework/master-an-1/sdtr/BLE_Hid_ORIGINAL/STM32_WPAN/App/hids_app.c /home/user/Desktop/personal/homework/master-an-1/sdtr/ble-macropad/firmware/ble_hid_keyboard/BLE_Hid/STM32_WPAN/App/hids_app.c
+--- /home/user/Desktop/personal/homework/master-an-1/sdtr/BLE_Hid_ORIGINAL/STM32_WPAN/App/hids_app.c	2026-10-29 19:21:50.000000000 +0200
++++ /home/user/Desktop/personal/homework/master-an-1/sdtr/ble-macropad/firmware/ble_hid_keyboard/BLE_Hid/STM32_WPAN/App/hids_app.c	2026-12-17 22:24:41.084677434 +0200
+@@ -46,15 +46,22 @@
+ 
+ typedef struct
+ {
+-  uint8_t buttons;
+-  int8_t x;
+-  int8_t y;
+-  int8_t wheel;
+-} mouse_report_t;
++  uint8_t modifiers;   /* Ctrl, Shift, Alt, GUI */
++  uint8_t reserved;
++  uint8_t keys[6];     /* până la 6 taste simultan */
++} keyboard_report_t;
+ 
+ 
+ /* Private defines -----------------------------------------------------------*/
+-#define MOUSE_REPORT_SIZE       52
++#define KEYBOARD_REPORT_MAP_SIZE  45
++#define KEY_DELAY                 10   /* ms între apăsare și eliberare */
++
++#define KBD_F13   0x68
++#define KBD_F14   0x69
++#define KBD_F15   0x6A
++#define KBD_A   0x04
++#define KBD_B   0x05
++#define KBD_C   0x06
+ 
+ #define MOUSE_LEFT_BUTTON       0x01
+ #define MOUSE_MIDDLE_BUTTON     0x04
+@@ -69,35 +76,31 @@
+   
+ /* Private macros ------------------------------------------------------------*/
+ /* Private variables ---------------------------------------------------------*/
+-static uint8_t report_mouse_map[MOUSE_REPORT_SIZE] =
++static uint8_t report_keyboard_map[KEYBOARD_REPORT_MAP_SIZE] =
+ {
+   0x05, 0x01,         /* USAGE_PAGE (Generic Desktop) */
+-  0x09, 0x02,         /* USAGE (Mouse) */
+-  0xa1, 0x01,         /* COLLECTION (Application) */
+-  0x09, 0x01,         /*   USAGE (Pointer) */
+-  0xa1, 0x00,         /*   COLLECTION (Physical) */
+-  0x05, 0x09,         /*     USAGE_PAGE (Button) */
+-  0x19, 0x01,         /*     USAGE_MINIMUM (Button 1) */
+-  0x29, 0x03,         /*     USAGE_MAXIMUM (Button 3) */
++  0x09, 0x06,   /* USAGE (Keyboard) */
++  0xA1, 0x01,   /* COLLECTION (Application) */
++  0x05, 0x07,   /*   USAGE_PAGE (Keyboard/Keypad) */
++  0x19, 0xE0,   /*   USAGE_MINIMUM (Left Control) */
++  0x29, 0xE7,   /*   USAGE_MAXIMUM (Right GUI) */
+   0x15, 0x00,         /*     LOGICAL_MINIMUM (0) */
+   0x25, 0x01,         /*     LOGICAL_MAXIMUM (1) */
+-  0x95, 0x03,         /*     REPORT_COUNT (3) */
+   0x75, 0x01,         /*     REPORT_SIZE (1) */
+-  0x81, 0x02,         /*     INPUT (Data,Var,Abs) */
++  0x95, 0x08,   /*   REPORT_COUNT (8) */
++  0x81, 0x02,   /*   INPUT (Data,Var,Abs)  - modificatori */
+   0x95, 0x01,         /*     REPORT_COUNT (1) */
+-  0x75, 0x05,         /*     REPORT_SIZE (5) */
+-  0x81, 0x03,         /*     INPUT (Cnst,Var,Abs) */
+-  0x05, 0x01,         /*     USAGE_PAGE (Generic Desktop) */
+-  0x09, 0x30,         /*     USAGE (X) */
+-  0x09, 0x31,         /*     USAGE (Y) */
+-  0x09, 0x38,         /*     USAGE (Wheel) */
+-  0x15, 0x81,         /*     LOGICAL_MINIMUM (-127) */
+-  0x25, 0x7f,         /*     LOGICAL_MAXIMUM (127) */
+   0x75, 0x08,         /*     REPORT_SIZE (8) */
+-  0x95, 0x03,         /*     REPORT_COUNT (3) */
+-  0x81, 0x06,         /*     INPUT (Data,Var,Rel) */
+-  0xc0,               /*   END_COLLECTION (Physical) */
+-  0xc0,               /* END_COLLECTION (Application) */
++  0x81, 0x01,   /*   INPUT (Const)         - octet rezervat */
++  0x95, 0x06,   /*   REPORT_COUNT (6) */
++  0x75, 0x08,   /*   REPORT_SIZE (8) */
++  0x15, 0x00,   /*   LOGICAL_MINIMUM (0) */
++  0x25, 0x73,   /*   LOGICAL_MAXIMUM (115) */
++  0x05, 0x07,   /*   USAGE_PAGE (Keyboard/Keypad) */
++  0x19, 0x00,   /*   USAGE_MINIMUM (0) */
++  0x29, 0x73,   /*   USAGE_MAXIMUM (115)   - include F13-F24 */
++  0x81, 0x00,   /*   INPUT (Data,Array)    - tastele */
++  0xC0          /* END_COLLECTION */
+ };
+ 
+ static uint8_t usb_hid_version[4] = {0x01, 0x01, 0x00, 0x03}; // BASE USB HID SPEC VERSION
+@@ -129,16 +132,20 @@
+ #if(BLE_CFG_HIDS_INPUT_REPORT_NB != 0)
+     case HIDS_REPORT_NOTIFICATION_ENABLED:
+       {
+-        BLE_DBG_APP_MSG("HIDS_REPORT_NOTIFICATION_ENABLED\n");
+-        HIDSAPP_Context[pNotification->Index].ReportNotificationEnabled[pNotification->Index] = ENABLED;
++        BLE_DBG_APP_MSG("HIDS_REPORT_NOTIFICATION_ENABLED (inst=%d, idx=%d)\n",
++                        pNotification->Instance,
++                        pNotification->Index);
++        HIDSAPP_Context[pNotification->Instance].ReportNotificationEnabled[pNotification->Index] = ENABLED;
+         aci_gatt_store_db(); /* Store CCCD value in GATT database: CCCD state restored if reset */
+       }
+       break;
+ 
+     case HIDS_REPORT_NOTIFICATION_DISABLED:
+       {
+-        BLE_DBG_APP_MSG("HIDS_REPORT_NOTIFICATION_DISABLED\n");
+-        HIDSAPP_Context[pNotification->Index].ReportNotificationEnabled[pNotification->Index] = DISABLED;
++        BLE_DBG_APP_MSG("HIDS_REPORT_NOTIFICATION_DISABLED (inst=%d, idx=%d)\n",
++                        pNotification->Instance,
++                        pNotification->Index);
++        HIDSAPP_Context[pNotification->Instance].ReportNotificationEnabled[pNotification->Index] = DISABLED;
+         aci_gatt_store_db(); /* Store CCCD value in GATT database: CCCD state restored if reset */
+       }
+       break;
+@@ -266,8 +273,8 @@
+   result = HIDS_Update_Char(REPORT_MAP_CHAR_UUID, 
+                             0, 
+                             0, 
+-                            sizeof(report_mouse_map),
+-                            (uint8_t *)&report_mouse_map);
++                            sizeof(report_keyboard_map),
++                            (uint8_t *)&report_keyboard_map);
+ 
+   if( result != BLE_STATUS_SUCCESS )
+   {
+@@ -297,147 +304,47 @@
+ }
+ 
+ 
+-void SW1_Button_Action(void)
++static void send_key(uint8_t keycode)
+ {
+-  mouse_report_t mouse_report = {0};
+-  tBleStatus result = BLE_STATUS_INVALID_PARAMS;
+-  
+-  if(APP_BLE_Get_Server_Connection_Status() == APP_BLE_CONNECTED_SERVER)
+-  {
+-    do
+-    {
+-      if(!invertx)
+-      {
+-        mouse_report.x = MOUSE_STEP;
+-      }
+-      else
+-      {
+-        mouse_report.x = -MOUSE_STEP;
+-      }
+-      
+-      /* Set Input Report */
+-      result = HIDS_Update_Char(REPORT_CHAR_UUID, 
+-                                0, 
+-                                0, 
+-                                sizeof(mouse_report_t),
+-                                (uint8_t *)&mouse_report);
++  keyboard_report_t report = {0};
++  tBleStatus result;
+ 
+-      if( result != BLE_STATUS_SUCCESS )
+-      {
+-        APP_DBG_MSG("Mouse move Failed error 0x%X\n", result);
+-      }
+-      else
+-      {
+-        if(mouse_report.x > 0)
+-        {
+-          APP_DBG_MSG("Mouse right move\n");
+-        }
+-        else
+-        {
+-          APP_DBG_MSG("Mouse left move\n");
+-        }
+-      }
+-
+-      HAL_Delay(MOUSE_SPEED); /* Prevent Insufficient Resources error */
+-    }
+-    while(!BSP_PB_GetState(BUTTON_SW1));
+-
+-    invertx = !invertx;
+-  }
+-
+-  return;
+-}
+-
+-void SW2_Button_Action(void)
+-{
+-  mouse_report_t mouse_report = {0};
+-  tBleStatus result = BLE_STATUS_INVALID_PARAMS;
++  APP_DBG_MSG("send_key: keycode=0x%02X, conn=%d\n",
++              keycode, APP_BLE_Get_Server_Connection_Status());
+   
+   if(APP_BLE_Get_Server_Connection_Status() == APP_BLE_CONNECTED_SERVER)
+   {
+-    do
+-    {
+-      if(!inverty)
++    /* Tasta apasata */
++    report.keys[0] = keycode;
++    result = HIDS_Update_Char(REPORT_CHAR_UUID, 0, 0,
++                              sizeof(keyboard_report_t), (uint8_t *)&report);
++    if(result != BLE_STATUS_SUCCESS)
+       {
+-        mouse_report.y = MOUSE_STEP;
++      APP_DBG_MSG("Key press Failed error 0x%X\n", result);
+       }
+       else
+       {
+-        mouse_report.y = -MOUSE_STEP;
++      APP_DBG_MSG("Key press OK: 0x%02X\n", keycode);
+       }
+ 
+-      /* Set Input Report */
+-      result = HIDS_Update_Char(REPORT_CHAR_UUID, 
+-                                0, 
+-                                0, 
+-                                sizeof(mouse_report_t),
+-                                (uint8_t *)&mouse_report);
++    HAL_Delay(KEY_DELAY);
+ 
++    /* Tasta eliberata */
++    report.keys[0] = 0;
++    result = HIDS_Update_Char(REPORT_CHAR_UUID, 0, 0,
++                              sizeof(keyboard_report_t), (uint8_t *)&report);
+       if( result != BLE_STATUS_SUCCESS )
+       {
+-        APP_DBG_MSG("Mouse move Failed error 0x%X\n", result);
++      APP_DBG_MSG("Key release Failed error 0x%X\n", result);
+       }
+       else
+       {
+-        if(mouse_report.y > 0)
+-        {
+-          APP_DBG_MSG("Mouse down move\n");
++      APP_DBG_MSG("Key release OK\n");
+         }
+-        else
+-        {
+-          APP_DBG_MSG("Mouse up move\n");
+         }
+       }
+     
+-      HAL_Delay(MOUSE_SPEED); /* Prevent Insufficient Resources error */
+-    }
+-    while(!BSP_PB_GetState(BUTTON_SW2));
+-      
+-    inverty = !inverty;
+-  }
++void SW1_Button_Action(void) { send_key(KBD_A); }
++void SW2_Button_Action(void) { send_key(KBD_B); }
++void SW3_Button_Action(void) { send_key(KBD_C); }
+   
+-  return;
+-}
+-
+-void SW3_Button_Action(void)
+-{
+-  mouse_report_t mouse_report = {0};
+-  tBleStatus result = BLE_STATUS_INVALID_PARAMS;
+-
+-  if(APP_BLE_Get_Server_Connection_Status() == APP_BLE_CONNECTED_SERVER)
+-  {
+-    mouse_report.buttons |= MOUSE_LEFT_BUTTON;
+-    
+-    /* Set Input Report */
+-    result = HIDS_Update_Char(REPORT_CHAR_UUID, 
+-                              0, 
+-                              0, 
+-                              sizeof(mouse_report_t),
+-                              (uint8_t *)& mouse_report);
+-
+-    if( result != BLE_STATUS_SUCCESS )
+-    {
+-      APP_DBG_MSG("Mouse left click Failed error 0x%X\n", result);
+-    }
+-
+-    mouse_report.buttons &= ~MOUSE_LEFT_BUTTON;
+-    
+-    /* Set Input Report */
+-    result = HIDS_Update_Char(REPORT_CHAR_UUID, 
+-                              0, 
+-                              0, 
+-                              sizeof(mouse_report_t),
+-                              (uint8_t *)&mouse_report);
+-
+-    if( result != BLE_STATUS_SUCCESS )
+-    {
+-      APP_DBG_MSG("Mouse left clck Failed error 0x%X\n", result);
+-    }
+-    else
+-    {
+-      APP_DBG_MSG("Mouse left click\n");
+-    }
+-  }
+-
+-  return;
+-}
